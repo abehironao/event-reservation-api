@@ -1,0 +1,10 @@
+node_modules/
+src/generated/
+coverage/
+
+.env
+.env.test
+!.env.example
+!.env.test.example
+
+.DS_Store
