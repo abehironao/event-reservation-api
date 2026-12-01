@@ -1,0 +1,522 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Event Reservation API",
+    "version": "0.1.0",
+    "description": "Sample API for event reservations (Hono + OpenAPI + Prisma, Clean Architecture)"
+  },
+  "components": {
+    "schemas": {
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "remainingSeats": {
+            "type": "integer",
+            "example": 12
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "reservationOpensAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "reservationClosesAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "capacity",
+          "remainingSeats",
+          "startsAt",
+          "endsAt",
+          "reservationOpensAt",
+          "reservationClosesAt"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "EVENT_FULL"
+          },
+          "message": {
+            "type": "string",
+            "example": "This event is full"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["path", "message"]
+            },
+            "description": "Only for VALIDATION_ERROR"
+          }
+        },
+        "required": ["code", "message"]
+      },
+      "CreateEventRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "TypeScript Meetup #1"
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 1000,
+            "example": "Monthly meetup"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "example": 30
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "reservationOpensAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "reservationClosesAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          }
+        },
+        "required": [
+          "title",
+          "capacity",
+          "startsAt",
+          "endsAt",
+          "reservationOpensAt",
+          "reservationClosesAt"
+        ]
+      },
+      "Reservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["RESERVED", "CANCELED"]
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          },
+          "canceledAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00+09:00"
+          }
+        },
+        "required": ["id", "eventId", "userId", "status", "reservedAt", "canceledAt"]
+      },
+      "MyReservation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Reservation"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-12-01T10:00:00+09:00"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-12-01T10:00:00+09:00"
+                  }
+                },
+                "required": ["id", "title", "startsAt", "endsAt"]
+              }
+            },
+            "required": ["event"]
+          }
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/events": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Create an event",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Business rule error (e.g. endsAt is before startsAt)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Events"],
+        "summary": "List events",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{eventId}": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get an event",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{eventId}/reservations": {
+      "post": {
+        "tags": ["Reservations"],
+        "summary": "Reserve a seat",
+        "description": "Safe for concurrent requests: the event row is locked, so the capacity is never exceeded.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Simple user id instead of real authentication",
+              "example": "user-1"
+            },
+            "required": true,
+            "description": "Simple user id instead of real authentication",
+            "name": "x-user-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Reserved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EVENT_FULL / ALREADY_RESERVED / RESERVATION_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/{reservationId}/cancel": {
+      "post": {
+        "tags": ["Reservations"],
+        "summary": "Cancel a reservation",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "reservationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Simple user id instead of real authentication",
+              "example": "user-1"
+            },
+            "required": true,
+            "description": "Simple user id instead of real authentication",
+            "name": "x-user-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Canceled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reservation not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_CANCELED / CANCELLATION_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/reservations": {
+      "get": {
+        "tags": ["Reservations"],
+        "summary": "List my reservations",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Simple user id instead of real authentication",
+              "example": "user-1"
+            },
+            "required": true,
+            "description": "Simple user id instead of real authentication",
+            "name": "x-user-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyReservation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}
