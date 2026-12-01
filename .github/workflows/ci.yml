@@ -30,30 +30,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Uses the version in "packageManager" of package.json
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
-      - run: npm ci
-      - run: npm run db:generate
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
 
       - name: Lint
-        run: npm run lint
+        run: pnpm lint
 
       - name: Format check
-        run: npm run format:check
+        run: pnpm format:check
 
       - name: Type check
-        run: npm run typecheck
+        run: pnpm typecheck
 
       - name: Unit tests
-        run: npm test
+        run: pnpm test
 
       - name: Integration tests (PostgreSQL)
-        run: npm run test:integration
+        run: pnpm test:integration
 
       - name: OpenAPI document is up to date
         run: |
-          npm run openapi:generate
+          pnpm openapi:generate
           git diff --exit-code openapi/

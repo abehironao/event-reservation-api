@@ -10,5 +10,5 @@ export default function setup() {
     throw new Error(`Integration tests must use a *_test database: ${url}`);
   }
 
-  execSync('npx prisma migrate deploy', { stdio: 'inherit', env: process.env });
+  execSync('pnpm exec prisma migrate deploy', { stdio: 'inherit', env: process.env });
 }

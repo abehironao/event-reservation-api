@@ -143,19 +143,20 @@ erDiagram
 ### 必要なもの
 
 - Node.js 22 以上
+- pnpm（`corepack enable` で `package.json` の `packageManager` のバージョンが使われます）
 - Docker
 
 ### セットアップ
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env
 cp .env.test.example .env.test
-npm run db:up        # PostgreSQL を起動（ポート 54329）
-npm run db:generate  # Prisma Client を生成
-npm run db:deploy    # マイグレーション
-npm run db:seed      # サンプルのイベントを登録（任意）
-npm run dev
+pnpm db:up        # PostgreSQL を起動（ポート 54329）
+pnpm db:generate  # Prisma Client を生成
+pnpm db:deploy    # マイグレーション
+pnpm db:seed      # サンプルのイベントを登録（任意）
+pnpm dev
 ```
 
 http://localhost:3000/docs で Swagger UI が開きます。
@@ -176,20 +177,23 @@ curl http://localhost:3000/me/reservations -H 'x-user-id: user-1'
 ### テスト
 
 ```bash
-npm test                  # 単体テスト（DB 不要）
-npm run test:integration  # 統合テスト（PostgreSQL が必要）
+pnpm test              # 単体テスト（DB 不要）
+pnpm test:integration  # 統合テスト（PostgreSQL が必要）
 ```
 
 ### その他のコマンド
 
-| コマンド                   | 内容                                   |
-| -------------------------- | -------------------------------------- |
-| `npm run lint`             | ESLint                                 |
-| `npm run format`           | Prettier で整形                        |
-| `npm run typecheck`        | 型チェック                             |
-| `npm run openapi:generate` | OpenAPI ドキュメントと型を生成         |
-| `npm run db:migrate`       | マイグレーションを作成・適用（開発時） |
-| `npm run db:down`          | PostgreSQL を停止                      |
+| コマンド                | 内容                                   |
+| ----------------------- | -------------------------------------- |
+| `pnpm lint`             | ESLint                                 |
+| `pnpm format`           | Prettier で整形                        |
+| `pnpm typecheck`        | 型チェック                             |
+| `pnpm openapi:generate` | OpenAPI ドキュメントと型を生成         |
+| `pnpm db:migrate`       | マイグレーションを作成・適用（開発時） |
+| `pnpm db:down`          | PostgreSQL を停止                      |
+
+> Prisma と esbuild はインストール時にスクリプトを実行する必要があるため、
+> [pnpm-workspace.yaml](pnpm-workspace.yaml) の `allowBuilds` で許可しています。
 
 ## ディレクトリ構成
 

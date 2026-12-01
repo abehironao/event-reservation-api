@@ -5,7 +5,7 @@ import { createApp } from '../../src/presentation/http/app';
 import { FakeClock } from '../support/fake-clock';
 import { DURING_RESERVATION } from '../support/factories';
 
-/** Response types generated from the OpenAPI document (npm run openapi:generate) */
+/** Response types generated from the OpenAPI document (pnpm openapi:generate) */
 export type Schemas = components['schemas'];
 
 export const readJson = async <T>(res: Response): Promise<T> => (await res.json()) as T;
