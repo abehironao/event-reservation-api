@@ -1,16 +1,13 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
-  ErrorSchema,
+  domainErrorSchema,
+  jsonContent,
   MyReservationSchema,
   ReservationIdParamSchema,
   ReservationSchema,
   UserHeaderSchema,
+  ValidationErrorSchema,
 } from '../schemas';
-
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-});
 
 export const cancelReservationRoute = createRoute({
   method: 'post',
@@ -19,10 +16,20 @@ export const cancelReservationRoute = createRoute({
   summary: 'Cancel a reservation',
   request: { params: ReservationIdParamSchema, headers: UserHeaderSchema },
   responses: {
-    200: json(ReservationSchema, 'Canceled'),
-    400: json(ErrorSchema, 'Invalid request'),
-    404: json(ErrorSchema, 'Reservation not found (or owned by another user)'),
-    409: json(ErrorSchema, 'ALREADY_CANCELED / CANCELLATION_CLOSED'),
+    200: jsonContent(ReservationSchema, 'Canceled'),
+    400: jsonContent(ValidationErrorSchema, 'Invalid request'),
+    404: jsonContent(
+      domainErrorSchema(['RESERVATION_NOT_FOUND']),
+      'Reservation not found (or owned by another user)',
+    ),
+    409: jsonContent(
+      domainErrorSchema(['ALREADY_CANCELED', 'CANCELLATION_CLOSED']),
+      [
+        'The reservation cannot be canceled. Check `code`:',
+        '- `ALREADY_CANCELED`: it is already canceled',
+        '- `CANCELLATION_CLOSED`: the event has already started',
+      ].join('\n'),
+    ),
   },
 });
 
@@ -33,7 +40,7 @@ export const listMyReservationsRoute = createRoute({
   summary: 'List my reservations',
   request: { headers: UserHeaderSchema },
   responses: {
-    200: json(z.array(MyReservationSchema), 'OK'),
-    400: json(ErrorSchema, 'Invalid request'),
+    200: jsonContent(z.array(MyReservationSchema), 'OK'),
+    400: jsonContent(ValidationErrorSchema, 'Invalid request'),
   },
 });

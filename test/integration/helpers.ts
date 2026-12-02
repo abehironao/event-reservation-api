@@ -1,5 +1,5 @@
 import { afterAll, beforeEach } from 'vitest';
-import type { components } from '../../openapi/schema';
+import type { components, paths } from '../../openapi/schema';
 import { buildContainer } from '../../src/container';
 import { createApp } from '../../src/presentation/http/app';
 import { FakeClock } from '../support/fake-clock';
@@ -7,6 +7,19 @@ import { DURING_RESERVATION } from '../support/factories';
 
 /** Response types generated from the OpenAPI document (pnpm openapi:generate) */
 export type Schemas = components['schemas'];
+
+/** JSON body type of a response, e.g. ResponseBody<'/events', 'post', 201> */
+export type ResponseBody<
+  P extends keyof paths,
+  M extends 'get' | 'post',
+  S extends number,
+> = paths[P][M] extends { responses: infer R }
+  ? S extends keyof R
+    ? R[S] extends { content: { 'application/json': infer B } }
+      ? B
+      : never
+    : never
+  : never;
 
 export const readJson = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 

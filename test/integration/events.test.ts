@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventBody, readJson, setupTestApp, type Schemas } from './helpers';
+import { eventBody, readJson, setupTestApp, type ResponseBody, type Schemas } from './helpers';
 
 describe('Events API', () => {
   const { request } = setupTestApp();
@@ -20,9 +20,9 @@ describe('Events API', () => {
     const res = await request('POST', '/events', { body: eventBody({ capacity: 0, title: '' }) });
 
     expect(res.status).toBe(400);
-    const body = await readJson<Schemas['Error']>(res);
+    const body = await readJson<ResponseBody<'/events', 'post', 400>>(res);
     expect(body.code).toBe('VALIDATION_ERROR');
-    expect(body.details?.map((d) => d.path)).toEqual(expect.arrayContaining(['title', 'capacity']));
+    expect(body.details.map((d) => d.path)).toEqual(expect.arrayContaining(['title', 'capacity']));
   });
 
   it('POST /events returns 422 when a business rule is broken', async () => {
@@ -69,5 +69,28 @@ describe('Events API', () => {
     expect(Object.keys(doc.paths)).toEqual(
       expect.arrayContaining(['/events', '/events/{eventId}/reservations', '/me/reservations']),
     );
+  });
+
+  it('GET /openapi.json lists the error codes that each 409 can return', async () => {
+    type ErrorContent = {
+      content: { 'application/json': { schema: { properties: { code: { enum: string[] } } } } };
+    };
+    type Doc = {
+      paths: Record<string, { post: { responses: Record<string, ErrorContent> } }>;
+    };
+    const doc = await readJson<Doc>(await request('GET', '/openapi.json'));
+    const codesOf409 = (path: string) =>
+      doc.paths[path]?.post.responses['409']?.content['application/json'].schema.properties.code
+        .enum;
+
+    expect(codesOf409('/events/{eventId}/reservations')).toEqual([
+      'EVENT_FULL',
+      'ALREADY_RESERVED',
+      'RESERVATION_CLOSED',
+    ]);
+    expect(codesOf409('/reservations/{reservationId}/cancel')).toEqual([
+      'ALREADY_CANCELED',
+      'CANCELLATION_CLOSED',
+    ]);
   });
 });

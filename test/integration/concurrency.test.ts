@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { eventBody, readJson, setupTestApp, type Schemas } from './helpers';
+import { eventBody, readJson, setupTestApp, type ResponseBody, type Schemas } from './helpers';
+
+type ReserveConflict = ResponseBody<'/events/{eventId}/reservations', 'post', 409>;
 
 /**
  * The main point of this project:
@@ -24,7 +26,7 @@ describe('Concurrent reservations', () => {
         request('POST', `/events/${eventId}/reservations`, { userId: `user-${i}` }),
       ),
     );
-    const bodies = await Promise.all(responses.map((r) => readJson<Schemas['Error']>(r)));
+    const bodies = await Promise.all(responses.map((r) => readJson<ReserveConflict>(r)));
 
     const succeeded = responses.filter((r) => r.status === 201);
     const full = bodies.filter((b) => b.code === 'EVENT_FULL');
@@ -41,7 +43,7 @@ describe('Concurrent reservations', () => {
         request('POST', `/events/${eventId}/reservations`, { userId: 'same-user' }),
       ),
     );
-    const bodies = await Promise.all(responses.map((r) => readJson<Schemas['Error']>(r)));
+    const bodies = await Promise.all(responses.map((r) => readJson<ReserveConflict>(r)));
 
     expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
     expect(bodies.filter((b) => b.code === 'ALREADY_RESERVED')).toHaveLength(9);

@@ -60,16 +60,16 @@
           "reservationClosesAt"
         ]
       },
-      "Error": {
+      "ValidationError": {
         "type": "object",
         "properties": {
           "code": {
             "type": "string",
-            "example": "EVENT_FULL"
+            "enum": ["VALIDATION_ERROR"]
           },
           "message": {
             "type": "string",
-            "example": "This event is full"
+            "example": "Invalid request"
           },
           "details": {
             "type": "array",
@@ -84,11 +84,10 @@
                 }
               },
               "required": ["path", "message"]
-            },
-            "description": "Only for VALIDATION_ERROR"
+            }
           }
         },
-        "required": ["code", "message"]
+        "required": ["code", "message", "details"]
       },
       "CreateEventRequest": {
         "type": "object",
@@ -240,7 +239,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -250,7 +249,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": ["INVALID_EVENT"]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "message"]
                 }
               }
             }
@@ -308,7 +317,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -318,7 +327,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": ["EVENT_NOT_FOUND"]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "message"]
                 }
               }
             }
@@ -371,7 +390,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -381,17 +400,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": ["EVENT_NOT_FOUND"]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "message"]
                 }
               }
             }
           },
           "409": {
-            "description": "EVENT_FULL / ALREADY_RESERVED / RESERVATION_CLOSED",
+            "description": "The reservation cannot be made now. Check `code`:\n- `EVENT_FULL`: no seats are left\n- `ALREADY_RESERVED`: you have already reserved this event\n- `RESERVATION_CLOSED`: outside the reservation period",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": ["EVENT_FULL", "ALREADY_RESERVED", "RESERVATION_CLOSED"]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "message"]
                 }
               }
             }
@@ -443,7 +482,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -453,17 +492,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": ["RESERVATION_NOT_FOUND"]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "message"]
                 }
               }
             }
           },
           "409": {
-            "description": "ALREADY_CANCELED / CANCELLATION_CLOSED",
+            "description": "The reservation cannot be canceled. Check `code`:\n- `ALREADY_CANCELED`: it is already canceled\n- `CANCELLATION_CLOSED`: the event has already started",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": ["ALREADY_CANCELED", "CANCELLATION_CLOSED"]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "message"]
                 }
               }
             }
@@ -509,7 +568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }

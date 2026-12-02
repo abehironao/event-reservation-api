@@ -1,17 +1,14 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   CreateEventBodySchema,
-  ErrorSchema,
+  domainErrorSchema,
   EventIdParamSchema,
   EventSchema,
+  jsonContent,
   ReservationSchema,
   UserHeaderSchema,
+  ValidationErrorSchema,
 } from '../schemas';
-
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-});
 
 export const createEventRoute = createRoute({
   method: 'post',
@@ -20,9 +17,12 @@ export const createEventRoute = createRoute({
   summary: 'Create an event',
   request: { body: { content: { 'application/json': { schema: CreateEventBodySchema } } } },
   responses: {
-    201: json(EventSchema, 'Created'),
-    400: json(ErrorSchema, 'Invalid request'),
-    422: json(ErrorSchema, 'Business rule error (e.g. endsAt is before startsAt)'),
+    201: jsonContent(EventSchema, 'Created'),
+    400: jsonContent(ValidationErrorSchema, 'Invalid request'),
+    422: jsonContent(
+      domainErrorSchema(['INVALID_EVENT']),
+      'Business rule error (e.g. endsAt is before startsAt)',
+    ),
   },
 });
 
@@ -32,7 +32,7 @@ export const listEventsRoute = createRoute({
   tags: ['Events'],
   summary: 'List events',
   responses: {
-    200: json(z.array(EventSchema), 'OK'),
+    200: jsonContent(z.array(EventSchema), 'OK'),
   },
 });
 
@@ -43,9 +43,9 @@ export const getEventRoute = createRoute({
   summary: 'Get an event',
   request: { params: EventIdParamSchema },
   responses: {
-    200: json(EventSchema, 'OK'),
-    400: json(ErrorSchema, 'Invalid request'),
-    404: json(ErrorSchema, 'Event not found'),
+    200: jsonContent(EventSchema, 'OK'),
+    400: jsonContent(ValidationErrorSchema, 'Invalid request'),
+    404: jsonContent(domainErrorSchema(['EVENT_NOT_FOUND']), 'Event not found'),
   },
 });
 
@@ -58,9 +58,17 @@ export const reserveEventRoute = createRoute({
     'Safe for concurrent requests: the event row is locked, so the capacity is never exceeded.',
   request: { params: EventIdParamSchema, headers: UserHeaderSchema },
   responses: {
-    201: json(ReservationSchema, 'Reserved'),
-    400: json(ErrorSchema, 'Invalid request'),
-    404: json(ErrorSchema, 'Event not found'),
-    409: json(ErrorSchema, 'EVENT_FULL / ALREADY_RESERVED / RESERVATION_CLOSED'),
+    201: jsonContent(ReservationSchema, 'Reserved'),
+    400: jsonContent(ValidationErrorSchema, 'Invalid request'),
+    404: jsonContent(domainErrorSchema(['EVENT_NOT_FOUND']), 'Event not found'),
+    409: jsonContent(
+      domainErrorSchema(['EVENT_FULL', 'ALREADY_RESERVED', 'RESERVATION_CLOSED']),
+      [
+        'The reservation cannot be made now. Check `code`:',
+        '- `EVENT_FULL`: no seats are left',
+        '- `ALREADY_RESERVED`: you have already reserved this event',
+        '- `RESERVATION_CLOSED`: outside the reservation period',
+      ].join('\n'),
+    ),
   },
 });

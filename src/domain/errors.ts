@@ -1,9 +1,19 @@
+export type DomainErrorCode =
+  | 'INVALID_EVENT'
+  | 'EVENT_NOT_FOUND'
+  | 'RESERVATION_NOT_FOUND'
+  | 'RESERVATION_CLOSED'
+  | 'EVENT_FULL'
+  | 'ALREADY_RESERVED'
+  | 'ALREADY_CANCELED'
+  | 'CANCELLATION_CLOSED';
+
 /**
  * Errors that represent a broken business rule.
  * The presentation layer maps each `code` to an HTTP status.
  */
 export abstract class DomainError extends Error {
-  abstract readonly code: string;
+  abstract readonly code: DomainErrorCode;
 
   constructor(message: string) {
     super(message);

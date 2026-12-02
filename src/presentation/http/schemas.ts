@@ -1,18 +1,34 @@
 import { z } from '@hono/zod-openapi';
 import type { EventDto, MyReservationDto, ReservationDto } from '../../application/dto';
+import type { DomainErrorCode } from '../../domain/errors';
 
-// ---------- Common ----------
+// ---------- Errors ----------
 
-export const ErrorSchema = z
+/** 400: the request does not match the schema */
+export const ValidationErrorSchema = z
   .object({
-    code: z.string().openapi({ example: 'EVENT_FULL' }),
-    message: z.string().openapi({ example: 'This event is full' }),
-    details: z
-      .array(z.object({ path: z.string(), message: z.string() }))
-      .optional()
-      .openapi({ description: 'Only for VALIDATION_ERROR' }),
+    code: z.literal('VALIDATION_ERROR'),
+    message: z.string().openapi({ example: 'Invalid request' }),
+    details: z.array(z.object({ path: z.string(), message: z.string() })),
   })
-  .openapi('Error');
+  .openapi('ValidationError');
+
+/**
+ * Error body that lists only the codes this response can return.
+ * Clients can use `code` in a switch statement, and the type checks that no case is missing.
+ */
+export const domainErrorSchema = <const T extends readonly [DomainErrorCode, ...DomainErrorCode[]]>(
+  codes: T,
+) =>
+  z.object({
+    code: z.enum(codes),
+    message: z.string(),
+  });
+
+export const jsonContent = <T extends z.ZodType>(schema: T, description: string) => ({
+  content: { 'application/json': { schema } },
+  description,
+});
 
 const DateTimeSchema = z.iso
   .datetime({ offset: true })

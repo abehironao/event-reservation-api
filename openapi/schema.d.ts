@@ -62,7 +62,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': components['schemas']['ValidationError'];
           };
         };
         /** @description Business rule error (e.g. endsAt is before startsAt) */
@@ -71,7 +71,11 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': {
+              /** @enum {string} */
+              code: 'INVALID_EVENT';
+              message: string;
+            };
           };
         };
       };
@@ -116,7 +120,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': components['schemas']['ValidationError'];
           };
         };
         /** @description Event not found */
@@ -125,7 +129,11 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': {
+              /** @enum {string} */
+              code: 'EVENT_NOT_FOUND';
+              message: string;
+            };
           };
         };
       };
@@ -180,7 +188,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': components['schemas']['ValidationError'];
           };
         };
         /** @description Event not found */
@@ -189,16 +197,29 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': {
+              /** @enum {string} */
+              code: 'EVENT_NOT_FOUND';
+              message: string;
+            };
           };
         };
-        /** @description EVENT_FULL / ALREADY_RESERVED / RESERVATION_CLOSED */
+        /**
+         * @description The reservation cannot be made now. Check `code`:
+         *     - `EVENT_FULL`: no seats are left
+         *     - `ALREADY_RESERVED`: you have already reserved this event
+         *     - `RESERVATION_CLOSED`: outside the reservation period
+         */
         409: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': {
+              /** @enum {string} */
+              code: 'EVENT_FULL' | 'ALREADY_RESERVED' | 'RESERVATION_CLOSED';
+              message: string;
+            };
           };
         };
       };
@@ -248,7 +269,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': components['schemas']['ValidationError'];
           };
         };
         /** @description Reservation not found (or owned by another user) */
@@ -257,16 +278,28 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': {
+              /** @enum {string} */
+              code: 'RESERVATION_NOT_FOUND';
+              message: string;
+            };
           };
         };
-        /** @description ALREADY_CANCELED / CANCELLATION_CLOSED */
+        /**
+         * @description The reservation cannot be canceled. Check `code`:
+         *     - `ALREADY_CANCELED`: it is already canceled
+         *     - `CANCELLATION_CLOSED`: the event has already started
+         */
         409: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': {
+              /** @enum {string} */
+              code: 'ALREADY_CANCELED' | 'CANCELLATION_CLOSED';
+              message: string;
+            };
           };
         };
       };
@@ -312,7 +345,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Error'];
+            'application/json': components['schemas']['ValidationError'];
           };
         };
       };
@@ -358,13 +391,12 @@ export interface components {
        */
       reservationClosesAt: string;
     };
-    Error: {
-      /** @example EVENT_FULL */
-      code: string;
-      /** @example This event is full */
+    ValidationError: {
+      /** @enum {string} */
+      code: 'VALIDATION_ERROR';
+      /** @example Invalid request */
       message: string;
-      /** @description Only for VALIDATION_ERROR */
-      details?: {
+      details: {
         path: string;
         message: string;
       }[];
