@@ -8,3 +8,9 @@ coverage/
 !.env.test.example
 
 .DS_Store
+
+# AI agent skills (installed locally)
+.agents/
+.windsurf/
+.claude/skills/
+skills-lock.json
